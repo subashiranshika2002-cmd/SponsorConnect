@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import "./Messages.css";
 
-const API_URL = "http://localhost:5000/api/messages";
-
+const API_URL = "/api/messages";
 // Free templates do not require an AI API payment.
 const messageTemplates = {
   meeting:
@@ -128,7 +127,7 @@ function Conversation({ conversation, user, token }) {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/ai/draft",
+        "/api/ai/draft",
         {
           method: "POST",
           headers: {

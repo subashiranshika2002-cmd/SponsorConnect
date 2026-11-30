@@ -3,7 +3,7 @@ import "./App.css";
 import Dashboard from "./Dashboard";
 
 
-const API_URL = "http://localhost:5000/api/auth";
+const API_URL = "/api/auth";
 
 function App() {
   const [mode, setMode] = useState("login");

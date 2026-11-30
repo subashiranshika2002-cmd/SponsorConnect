@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "./Companies.css";
-
-const API_URL = "http://localhost:5000/api/companies";
+const API_URL = "/api/companies";
 
 const emptyForm = {
   name: "",
