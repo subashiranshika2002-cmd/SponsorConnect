@@ -3,3 +3,12 @@ node_modules/
 .env.*
 !.env.example
 dist/
+
+# Generated test coverage
+coverage/
+
+# Local QA archive
+/qa.zip
+
+# Local password reset utility
+/backend/scripts/resetPassword.js
