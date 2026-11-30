@@ -24,10 +24,10 @@ jobs:
 
     steps:
       - name: Checkout source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '24'
 
@@ -41,7 +41,7 @@ jobs:
         run: npx cucumber-js features/companyDeletion.feature --require features/step_definitions/companyDeletion.steps.js
 
       - name: Upload coverage report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ci-coverage-report
           path: backend/coverage/
@@ -56,10 +56,10 @@ jobs:
 
     steps:
       - name: Checkout source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '24'
 
@@ -69,8 +69,9 @@ jobs:
       - name: Build frontend
         run: npm run build
 
+  
   docker-build:
-    name: Build Docker Images
+    name: Build and Publish Docker Images
     runs-on: ubuntu-latest
 
     needs:
@@ -79,7 +80,7 @@ jobs:
 
     steps:
       - name: Checkout source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Build backend Docker image
         run: docker build -t sponsorconnect-backend:ci ./backend
@@ -89,3 +90,36 @@ jobs:
 
       - name: Verify Docker images
         run: docker images
+
+      - name: Login to Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/devops/deployment'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+
+      - name: Tag Docker images
+        if: github.event_name == 'push' && github.ref == 'refs/heads/devops/deployment'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          docker tag sponsorconnect-backend:ci $DOCKERHUB_USERNAME/sponsorconnect-backend:latest
+          docker tag sponsorconnect-frontend:ci $DOCKERHUB_USERNAME/sponsorconnect-frontend:latest
+          docker tag sponsorconnect-backend:ci $DOCKERHUB_USERNAME/sponsorconnect-backend:$GITHUB_SHA
+          docker tag sponsorconnect-frontend:ci $DOCKERHUB_USERNAME/sponsorconnect-frontend:$GITHUB_SHA
+
+      - name: Push Docker images
+        if: github.event_name == 'push' && github.ref == 'refs/heads/devops/deployment'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          docker push $DOCKERHUB_USERNAME/sponsorconnect-backend:latest
+          docker push $DOCKERHUB_USERNAME/sponsorconnect-frontend:latest
+          docker push $DOCKERHUB_USERNAME/sponsorconnect-backend:$GITHUB_SHA
+          docker push $DOCKERHUB_USERNAME/sponsorconnect-frontend:$GITHUB_SHA
+
+      - name: Logout from Docker Hub
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/devops/deployment'
+        run: docker logout
+
