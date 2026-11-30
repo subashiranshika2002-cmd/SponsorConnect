@@ -1,0 +1,91 @@
+
+name: SponsorConnect CI Pipeline
+
+on:
+  push:
+    branches:
+      - devops/deployment
+
+  pull_request:
+    branches:
+      - devops/deployment
+
+permissions:
+  contents: read
+
+jobs:
+  backend-testing:
+    name: Backend Automated Testing
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Run Jest unit tests
+        run: npx jest tests/deleteCompany.test.js --runInBand --coverage --collectCoverageFrom=controllers/companyController.js
+
+      - name: Run Cucumber BDD tests
+        run: npx cucumber-js features/companyDeletion.feature --require features/step_definitions/companyDeletion.steps.js
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-coverage-report
+          path: backend/coverage/
+
+  frontend-build:
+    name: Frontend Production Build
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
+
+  docker-build:
+    name: Build Docker Images
+    runs-on: ubuntu-latest
+
+    needs:
+      - backend-testing
+      - frontend-build
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Build backend Docker image
+        run: docker build -t sponsorconnect-backend:ci ./backend
+
+      - name: Build frontend Docker image
+        run: docker build -t sponsorconnect-frontend:ci ./frontend
+
+      - name: Verify Docker images
+        run: docker images
